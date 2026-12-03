@@ -21,7 +21,7 @@ has('ASSETS', b => b.type === 'assets');
 has('GATEWAY', b => b.type === 'service' && b.service === 'cail-model-api');
 has('SHARES', b => b.type === 'r2_bucket' && b.bucket_name === 'cail-marginalia-shares');
 assert(version.resources.script_runtime.compatibility_date === '2026-11-01', 'Unexpected compatibility date');
-assert(JSON.stringify(version.resources.script_runtime.compatibility_flags) === JSON.stringify(['enable_request_signal']), 'Unexpected compatibility flags');
+assert(JSON.stringify(version.resources.script_runtime.compatibility_flags) === JSON.stringify(['enable_request_signal', 'webcrypto_modern_algorithms']), 'Unexpected compatibility flags');
 const subdomain = await cf(`${script}/subdomain`);
 assert(subdomain.enabled === false && subdomain.previews_enabled === false, 'workers.dev and previews must be disabled');
 assert((await cf(`${script}/deployments`)).deployments[0].id === latest.id, 'Deployment changed during verification');

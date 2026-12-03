@@ -35,7 +35,7 @@ The `@cuny-ai-lab/*` packages install from public npm (see `.npmrc`); no package
 ### Pinned configuration (`wrangler.toml`, asserted by `scripts/verify-release.mjs`)
 
 - `name = "cail-marginalia"`, `workers_dev = false`, `preview_urls = false`.
-- `compatibility_date = "2026-11-01"`, `compatibility_flags = ["enable_request_signal"]`.
+- `compatibility_date = "2026-11-01"`, `compatibility_flags = ["enable_request_signal", "webcrypto_modern_algorithms"]`.
 - `[assets] directory = "./out"`, `binding = "ASSETS"`, `run_worker_first = true`.
 - `[vars] CAIL_IDENTITY_ISSUER = "https://tools.ailab.gc.cuny.edu/cail-sso"`.
 - `[[services]] GATEWAY → cail-model-api`. Every Gateway call (chat, quota, catalog) goes through

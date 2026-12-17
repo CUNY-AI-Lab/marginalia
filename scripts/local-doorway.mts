@@ -8,7 +8,7 @@ import { extname, join, normalize } from 'node:path';
 import { CAIL_CANONICAL_ISSUER } from '@cuny-ai-lab/cail-identity';
 import { TEST_SUBJECTS, createTestIdentityIssuer } from '@cuny-ai-lab/cail-identity/testing';
 import { quotaSnapshotBody } from '@cuny-ai-lab/cail-client/testing';
-import catalog from '../worker/fixtures/catalog-2026-11-17.json' with { type: 'json' };
+import catalog from '../worker/fixtures/catalog-2026-12-17.json' with { type: 'json' };
 import { createHandler, type Env } from '../worker/index.ts';
 
 const PORT = Number(process.env.PORT ?? 8790);

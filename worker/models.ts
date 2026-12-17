@@ -4,7 +4,7 @@
 import type { CailModelCatalogEntry } from '@cuny-ai-lab/cail-client';
 
 // DeepSeek V4.1 Flash: 1M-token context on Workers AI, so whole sources fit in one call.
-export const MODEL = 'deepseek-v4.1-flash-1017';
+export const MODEL = 'deepseek-v4.1-flash-1214';
 
 export function usableRow(row: CailModelCatalogEntry | undefined): row is CailModelCatalogEntry {
   return !!row && row.status !== 'retiring' && row.modality === 'text' && row.capabilities.includes('text-generation');

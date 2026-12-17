@@ -6,7 +6,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { CAIL_CANONICAL_ISSUER } from '@cuny-ai-lab/cail-identity';
 import { TEST_SUBJECTS, createTestIdentityIssuer, type TestIdentityIssuer } from '@cuny-ai-lab/cail-identity/testing';
 import { cailErrorResponse, quotaExceededResponse, quotaSnapshotBody } from '@cuny-ai-lab/cail-client/testing';
-import catalog from './fixtures/catalog-2026-11-17.json';
+import catalog from './fixtures/catalog-2026-12-17.json';
 import { createHandler, type Env } from './index';
 import { MODEL } from './models';
 

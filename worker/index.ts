@@ -11,6 +11,8 @@ import {
 import {
   CailError,
   createCailClient,
+  createTopModelPicker,
+  pickTopModel,
   type CailCorrelation,
   type CailCredential,
   type CailModelCatalogEntry,
@@ -26,7 +28,7 @@ import {
   type PromptMode,
 } from '../src/lib/prompts';
 import type { EngagementInfo, EngagementType, IdentityLayer, Source, StructuredParagraph } from '../src/lib/types';
-import { MODEL, estimateTokens, fullTextBudget, outputControls, usableRow, type OutputKind } from './models';
+import { estimateTokens, fullTextBudget, outputControls, type OutputKind } from './models';
 import { StreamError, readChatStream, type StreamResult } from './sse';
 
 export interface Env {
@@ -47,8 +49,6 @@ const LAUNCH_PATH = '/launch/marginalia';
 const MAX_BODY = 8 * 1024 * 1024;
 const MAX_SOURCE_CHARS = 4_000_000;
 const DEADLINE_MS = 180_000;
-const CATALOG_CACHE_MS = 10 * 60 * 1000;
-const CATALOG_RETRY_MS = 30_000;
 const CATALOG_TIMEOUT_MS = 5000;
 // Shares are deleted by the bucket's lifecycle rule; reads also refuse anything older.
 export const SHARE_TTL_DAYS = 30;
@@ -236,31 +236,12 @@ export function createHandler({ gatewayFetch, deadlineMs = DEADLINE_MS, now = Da
   }) as typeof fetch;
   const client = createCailClient({ app: APP, fetchImpl: gatewayFetch ?? viaBinding });
 
-  // Per-isolate cache of the model's catalog row. Concurrent requests share one read with its own
-  // short deadline, so one person cancelling cannot poison it; a failed read is retried after 30 s.
-  let catalogCache: { at: number; row: CailModelCatalogEntry | undefined } = { at: 0, row: undefined };
-  let catalogRead: Promise<CailModelCatalogEntry | undefined> | null = null;
-  function modelRow(): Promise<CailModelCatalogEntry | undefined> {
-    if (now() - catalogCache.at <= CATALOG_CACHE_MS) return Promise.resolve(catalogCache.row);
-    catalogRead ??= client
-      .getCatalogSnapshot({ modality: 'text', signal: AbortSignal.timeout(CATALOG_TIMEOUT_MS) })
-      .then(
-        catalog => {
-          catalogCache = { at: now(), row: catalog.data.find(row => row.id === MODEL) };
-        },
-        () => {
-          catalogCache = { at: now() - CATALOG_CACHE_MS + CATALOG_RETRY_MS, row: undefined };
-        },
-      )
-      .then(() => catalogCache.row)
-      .finally(() => {
-        catalogRead = null;
-      });
-    return catalogRead;
-  }
+  // Marginalia follows the Gateway's first recommended chat model. The controls for a call come from
+  // the model's catalog row, so without a row there is no call.
+  const topModel = createTopModelPicker();
   async function requireModel(): Promise<CailModelCatalogEntry> {
-    const row = await modelRow();
-    if (!usableRow(row)) throw new AppError('model_unavailable', `The model Marginalia uses (${MODEL}) is not available from the Gateway right now.`, 503);
+    const row = await topModel(client);
+    if (!row) throw new AppError('model_unavailable', 'No model is available from the Gateway right now.', 503);
     return row;
   }
 
@@ -318,17 +299,17 @@ export function createHandler({ gatewayFetch, deadlineMs = DEADLINE_MS, now = Da
     let row: CailModelCatalogEntry | undefined;
     try {
       const catalog = await client.getCatalogSnapshot({ modality: 'text', signal: AbortSignal.timeout(CATALOG_TIMEOUT_MS) });
-      row = catalog.data.find(entry => entry.id === MODEL);
+      row = pickTopModel(catalog);
     } catch {
       throw new AppError('gateway_unavailable', 'The model service is unreachable from this tool.', 503);
     }
-    if (!usableRow(row)) throw new AppError('model_unavailable', `${MODEL} is not in the Gateway catalog.`, 503);
+    if (!row) throw new AppError('model_unavailable', 'The Gateway catalog recommends no chat model.', 503);
     const index = await env.ASSETS.fetch(new Request(`${ORIGIN}/`));
     const html = index.ok && index.headers.get('content-type')?.includes('text/html');
     await index.body?.cancel();
     if (!html || !(await cspHashes(env))) throw new AppError('assets_unavailable', 'Application assets are unavailable.', 503);
     if (!env.SHARES) throw new AppError('shares_unavailable', 'Share storage is not bound.', 503);
-    return json({ status: 'ready', model: MODEL, version_id: env.CF_VERSION_METADATA?.id ?? null, tag: env.CF_VERSION_METADATA?.tag ?? null });
+    return json({ status: 'ready', model: row.id, version_id: env.CF_VERSION_METADATA?.id ?? null, tag: env.CF_VERSION_METADATA?.tag ?? null });
   }
 
   function correlation(requestId: string): CailCorrelation {
@@ -344,7 +325,7 @@ export function createHandler({ gatewayFetch, deadlineMs = DEADLINE_MS, now = Da
   async function complete(messages: unknown[], kind: OutputKind, credential: CailCredential, signal: AbortSignal, requestId: string): Promise<string> {
     const row = await requireModel();
     const response = await client.chatCompletions(
-      { model: MODEL, temperature: kind === 'prefilter' ? 0 : 0.3, messages: messages as never, ...(outputControls(row, kind) as Record<string, never>) },
+      { model: row.id, temperature: kind === 'prefilter' ? 0 : 0.3, messages: messages as never, ...(outputControls(row, kind) as Record<string, never>) },
       credential,
       { signal, correlation: correlation(requestId) },
     );
@@ -391,7 +372,7 @@ export function createHandler({ gatewayFetch, deadlineMs = DEADLINE_MS, now = Da
     // The first Gateway call happens before the stream opens, so quota, sign-in and model errors
     // reach the page as ordinary JSON errors with their status.
     const upstream = await client.chatCompletions(
-      { model: MODEL, temperature: 0.3, stream: true, messages, ...(outputControls(row, mode) as Record<string, never>) },
+      { model: row.id, temperature: 0.3, stream: true, messages, ...(outputControls(row, mode) as Record<string, never>) },
       credential,
       { signal, correlation: correlation(requestId) },
     );
@@ -529,7 +510,7 @@ export function createHandler({ gatewayFetch, deadlineMs = DEADLINE_MS, now = Da
         return new Response(null, { status: 308, headers: { location: url.href, 'cache-control': 'no-store' } });
       }
       const signal = AbortSignal.any([request.signal, AbortSignal.timeout(deadlineMs)]);
-      if (path === '/api/session' && request.method === 'GET') return json({ authenticated: true, model: MODEL });
+      if (path === '/api/session' && request.method === 'GET') return json({ authenticated: true });
       if (path === '/api/quota' && request.method === 'GET') return json(await client.getQuota(credential, { signal }));
       if (path === '/api/chat' && request.method === 'POST') return await chat(request, credential, signal, requestId);
       if (path === '/api/prefilter' && request.method === 'POST') return await prefilter(request, credential, signal, requestId);

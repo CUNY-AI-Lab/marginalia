@@ -1,14 +1,7 @@
-// The one model Marginalia uses, and per-call output controls from its catalog row.
+// The model Marginalia uses, and per-call output controls from its catalog row.
 // The catalog is public and caller-independent; it never authorizes a model.
 // Gateway re-checks access and quota on every call.
 import type { CailModelCatalogEntry } from '@cuny-ai-lab/cail-client';
-
-// DeepSeek V4.1 Flash: 1M-token context on Workers AI, so whole sources fit in one call.
-export const MODEL = 'deepseek-v4.1-flash-1214';
-
-export function usableRow(row: CailModelCatalogEntry | undefined): row is CailModelCatalogEntry {
-  return !!row && row.status !== 'retiring' && row.modality === 'text' && row.capabilities.includes('text-generation');
-}
 
 // Reasoning is billed as output. LanGames measured (2026-09-20) that 4,000 tokens of headroom let
 // every recommended reasoning model answer, while a larger budget let one reason past a two-minute

@@ -22,8 +22,9 @@ binding. The Worker has no public hostname.
   two identity tokens: one for `cail:marginalia` and one for `cail:gateway`. The Worker verifies
   both with `@cuny-ai-lab/cail-identity` and forwards only the Gateway token.
 - **Models.** Every model call goes to the CAIL Gateway through the `GATEWAY → cail-model-api`
-  service binding, using `@cuny-ai-lab/cail-client`. The model is `deepseek-v4.1-flash-1214`
-  (1M-token context). There are no provider keys in this app.
+  service binding, using `@cuny-ai-lab/cail-client`. The model is the first chat model the
+  Gateway recommends, read from its catalog and remembered for five minutes, so a change to the
+  Gateway's recommended list reaches this app without a release. There are no provider keys here.
 - **Allowance.** Calls are charged to the signed-in person's Lab allowance. The header shows the
   Gateway's delayed estimate from `/v1/quota`; the Gateway enforces the limit. A source's full text
   is sent with a comment only when it is under 40,000 tokens; longer sources speak from their

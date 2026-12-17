@@ -8,10 +8,11 @@ import { TEST_SUBJECTS, createTestIdentityIssuer, type TestIdentityIssuer } from
 import { cailErrorResponse, quotaExceededResponse, quotaSnapshotBody } from '@cuny-ai-lab/cail-client/testing';
 import catalog from './fixtures/catalog-2026-12-17.json';
 import { createHandler, type Env } from './index';
-import { MODEL } from './models';
 
 const ORIGIN = 'https://tools.ailab.gc.cuny.edu';
 const HTML = '<!DOCTYPE html><html><head><script>self.x=1</script></head><body>ok</body></html>';
+// The fixture's first recommended chat model.
+const MODEL = 'deepseek-v4.1-flash-1214';
 const HASH = "'sha256-abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQ='";
 
 let issuer: TestIdentityIssuer;
@@ -177,7 +178,7 @@ describe('identity', () => {
 
   it('accepts matching legs', async () => {
     const response = await createHandler()(await signed('/api/session'), env());
-    expect(await response.json()).toEqual({ authenticated: true, model: MODEL });
+    expect(await response.json()).toEqual({ authenticated: true });
   });
 
   it('refuses cross-origin writes', async () => {
@@ -226,6 +227,32 @@ describe('Gateway calls', () => {
     const body = gw.calls.find(c => c.path === '/v1/chat/completions')!.body!;
     expect(body).toMatchObject({ model: MODEL, stream: true, reasoning_effort: 'low', chat_template_kwargs: { enable_thinking: false }, max_tokens: 4400 });
     expect(JSON.stringify(body.messages)).toContain('FULL TEXT OF SOURCE');
+  });
+
+  it('uses whichever model the Gateway recommends first, with that model\'s controls', async () => {
+    const gw = gateway(() => sse([{ choices: [{ delta: { content: 'ok' }, finish_reason: 'stop' }] }]));
+    const [first] = catalog.data.filter(entry => entry.id === MODEL);
+    const next = { ...first, id: 'next-model', capabilities: ['text-generation'], order: 0 };
+    const forward = gw.binding.fetch;
+    const binding = {
+      fetch: async (input: RequestInfo | URL, init?: RequestInit) =>
+        new URL(new Request(input, init).url).pathname === '/v1/catalog'
+          ? Response.json({ ...catalog, data: [...catalog.data, next] })
+          : forward(input, init),
+    } as unknown as Fetcher;
+    const response = await createHandler()(await signed('/api/chat', { json: { passage: 'Machines think.', source } }), env({ GATEWAY: binding }, gw));
+    await response.text();
+    const body = gw.calls.find(c => c.path === '/v1/chat/completions')!.body!;
+    expect(body.model).toBe('next-model');
+    expect(body).not.toHaveProperty('reasoning_effort');
+  });
+
+  it('answers 503 when the catalog has no recommended chat model', async () => {
+    const gw = gateway();
+    const binding = { fetch: async () => Response.json({ object: 'list', data: [] }) } as unknown as Fetcher;
+    const response = await createHandler()(await signed('/api/chat', { json: { passage: 'Machines think.', source } }), env({ GATEWAY: binding }, gw));
+    expect(response.status).toBe(503);
+    expect((await response.json()).error.code).toBe('model_unavailable');
   });
 
   it('leaves out a full text over the token budget', async () => {

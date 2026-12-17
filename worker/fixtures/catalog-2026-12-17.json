@@ -8,7 +8,7 @@
    "task": "Text Generation",
    "recommended": true,
    "tier": "recommended",
-   "order": 2,
+   "order": 3,
    "status": "active",
    "modality": "text",
    "provider": "workers-ai",
@@ -33,7 +33,7 @@
    "description": "GLM-5.3 is Z.ai's flagship agentic coding model, pairing a 1M-token context window with reasoning, function calling, and structured outputs to power multi-step, tool-driven development workflows.",
    "model_name": "Glm 5.3",
    "specifications": {
-    "checked_at": "2026-11-17T09:42:52.500Z",
+    "checked_at": "2026-12-16T09:42:53.386Z",
     "model_url": "https://huggingface.co/zai-org/GLM-5.3",
     "weights": {
      "available": true,
@@ -52,9 +52,9 @@
    "model_group": "zhipuai/glm-5.3"
   },
   {
-   "id": "deepseek-v4.1-flash-1017",
+   "id": "deepseek-v4.1-flash-1214",
    "object": "model",
-   "name": "DeepSeek V4.1 Flash 1017",
+   "name": "DeepSeek V4.1 Flash 1214",
    "task": "Text Generation",
    "recommended": true,
    "tier": "recommended",
@@ -62,7 +62,7 @@
    "status": "active",
    "modality": "text",
    "provider": "workers-ai",
-   "upstream_model": "deepseek-v4.1-flash-1017",
+   "upstream_model": "deepseek-v4.1-flash-1214",
    "pricing_known": "catalog",
    "streaming": true,
    "sunset": null,
@@ -82,30 +82,13 @@
     "basis": "standard"
    },
    "description": "We introduce DeepSeek-V4.1-Flash, a multimodal Mixture-of-Experts (MoE) model with 552B backbone parameters and support for contexts of up to one million tokens. The model natively processes images and text, and generates text autoregressively.",
-   "model_name": "DeepSeek V4.1 Flash 1017",
-   "specifications": {
-    "checked_at": "2026-11-17T09:42:52.500Z",
-    "model_url": "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1017",
-    "weights": {
-     "available": true,
-     "source_url": "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1017/tree/08c8657f02291e11b6f6b63e0e16014f8e748518"
-    },
-    "license": {
-     "name": "mit",
-     "url": "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1017/blob/08c8657f02291e11b6f6b63e0e16014f8e748518/LICENSE",
-     "source_url": "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1017/blob/08c8657f02291e11b6f6b63e0e16014f8e748518/README.md"
-    },
-    "architecture": {
-     "name": "DeepseekV41ForCausalLM",
-     "source_url": "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1017/blob/08c8657f02291e11b6f6b63e0e16014f8e748518/config.json"
-    }
-   },
-   "model_group": "deepseek/deepseek-v4.1-flash-1017"
+   "model_name": "DeepSeek V4.1 Flash 1214",
+   "model_group": "deepseek/deepseek-v4.1-flash-1214"
   },
   {
    "id": "whisper-large-v3-turbo",
    "object": "model",
-   "name": "Whisper Large V3 Turbo",
+   "name": "Whisper Large v3 Turbo",
    "task": "Automatic Speech Recognition",
    "recommended": true,
    "tier": "recommended",
@@ -130,7 +113,30 @@
     }
    ],
    "description": "Whisper is a pre-trained model for automatic speech recognition (ASR) and speech translation.",
-   "model_name": "Whisper Large V3 Turbo"
+   "model_name": "Whisper Large v3 Turbo",
+   "specifications": {
+    "checked_at": "2026-12-16T09:42:53.386Z",
+    "model_url": "https://huggingface.co/openai/whisper-large-v3-turbo",
+    "weights": {
+     "available": true,
+     "source_url": "https://huggingface.co/openai/whisper-large-v3-turbo/tree/41f01f3fe87f28c78e2fbf8b568835947dd65ed9"
+    },
+    "license": {
+     "name": "mit",
+     "url": "https://huggingface.co/openai/whisper-large-v3-turbo/blob/41f01f3fe87f28c78e2fbf8b568835947dd65ed9/README.md",
+     "source_url": "https://huggingface.co/openai/whisper-large-v3-turbo/blob/41f01f3fe87f28c78e2fbf8b568835947dd65ed9/README.md"
+    },
+    "architecture": {
+     "name": "WhisperForConditionalGeneration",
+     "source_url": "https://huggingface.co/openai/whisper-large-v3-turbo/blob/41f01f3fe87f28c78e2fbf8b568835947dd65ed9/config.json"
+    },
+    "size": {
+     "label": "0.809B",
+     "basis": "checkpoint",
+     "source_url": "https://huggingface.co/api/models/openai/whisper-large-v3-turbo/revision/41f01f3fe87f28c78e2fbf8b568835947dd65ed9"
+    }
+   },
+   "model_group": "openai/whisper-large-v3-turbo"
   },
   {
    "id": "mistral-large-3-675b-instruct",
@@ -165,7 +171,7 @@
    "description": "Mistral's largest general model for enterprise agents, coding, and multilingual reasoning",
    "model_name": "Mistral Large 3",
    "specifications": {
-    "checked_at": "2026-11-17T09:42:52.500Z",
+    "checked_at": "2026-12-16T09:42:53.386Z",
     "size": {
      "label": "675B",
      "basis": "advertised",

@@ -15,7 +15,7 @@
   },
   "dependencies": {
     "@cuny-ai-lab/cail-client": "6.4.0",
-    "@cuny-ai-lab/cail-identity": "5.2.6",
+    "@cuny-ai-lab/cail-identity": "5.2.7",
     "nanoid": "^5.1.6",
     "next": "^15.5.29",
     "pdfjs-dist": "^6.5.438",
